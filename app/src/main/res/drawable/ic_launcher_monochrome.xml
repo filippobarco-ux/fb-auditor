@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FB Auditor themed icon (Android 13+): single colour, shape only -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M40,45 A14,14 0 0,1 68,45 Z M52.5,34 H55.5 V42 H52.5 Z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M37,43 H71 A2.5,2.5 0 0,1 71,48 H37 A2.5,2.5 0 0,1 37,43 Z" />
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M35,51 H73 A5,5 0 0,1 78,56 V71 A5,5 0 0,1 73,76 H35 A5,5 0 0,1 30,71 V56 A5,5 0 0,1 35,51 Z M44,63 A10,10 0 1,0 64,63 A10,10 0 1,0 44,63 Z M48,63 A6,6 0 1,0 60,63 A6,6 0 1,0 48,63 Z M68,55 H73 V58 H68 Z" />
+</vector>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FB Auditor adaptive icon - foreground (safe zone: r=33 around 54,54) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- hard hat -->
+    <path android:fillColor="#FFC20E" android:pathData="M40,45 A14,14 0 0,1 68,45 Z" />
+    <path android:fillColor="#E0A800" android:pathData="M53.5,32 H54.5 A1.5,1.5 0 0,1 56,33.5 V42.5 A1.5,1.5 0 0,1 54.5,44 H53.5 A1.5,1.5 0 0,1 52,42.5 V33.5 A1.5,1.5 0 0,1 53.5,32 Z" />
+    <path android:fillColor="#F28C00" android:pathData="M37,43 H71 A2.5,2.5 0 0,1 71,48 H37 A2.5,2.5 0 0,1 37,43 Z" />
+    <!-- camera body -->
+    <path android:fillColor="#FFFFFF" android:pathData="M35,51 H73 A5,5 0 0,1 78,56 V71 A5,5 0 0,1 73,76 H35 A5,5 0 0,1 30,71 V56 A5,5 0 0,1 35,51 Z" />
+    <path android:fillColor="#0B2D6B" android:pathData="M69,55 H72 A1,1 0 0,1 73,56 V57 A1,1 0 0,1 72,58 H69 A1,1 0 0,1 68,57 V56 A1,1 0 0,1 69,55 Z" />
+    <!-- lens -->
+    <path android:fillColor="#0B2D6B" android:pathData="M44,63 A10,10 0 1,0 64,63 A10,10 0 1,0 44,63 Z" />
+    <path android:strokeColor="#FFC20E" android:strokeWidth="2" android:pathData="M47.5,63 A6.5,6.5 0 1,0 60.5,63 A6.5,6.5 0 1,0 47.5,63 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M49.2,60 A1.8,1.8 0 1,0 52.8,60 A1.8,1.8 0 1,0 49.2,60 Z" />
+</vector>
