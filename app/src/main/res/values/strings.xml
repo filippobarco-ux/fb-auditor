@@ -7,7 +7,7 @@
     <string name="new_survey">New inspection</string>
     <string name="settings">Settings</string>
     <string name="no_surveys">No inspections yet.</string>
-    <string name="title_label">Title *</string>
+    <string name="title_label">Title</string>
     <string name="client_label">Client (optional)</string>
     <string name="site_label">Site (optional)</string>
     <string name="create">Create</string>
@@ -16,18 +16,15 @@
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="back">Back</string>
-    <string name="photos_count">%1$d photos</string>
 
     <string name="theme">Theme</string>
     <string name="theme_auto">Automatic (follows the phone)</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="auto_dictation">Start dictation automatically after each shot</string>
-
+    <string name="auto_dictation">Start dictation automatically (after each shot and field by field in a new inspection)</string>
     <string name="recover_title">Resume the inspection in progress?</string>
     <string name="recover_text">The app was closed during the inspection \"%1$s\". All saved items are kept.</string>
-
-    <string name="position">Location</string>
+    <string name="position">GPS</string>
     <string name="items">Review</string>
     <string name="close">Close</string>
     <string name="shoot">SHOOT</string>
@@ -40,13 +37,11 @@
     <string name="caption_for">%1$s · caption</string>
     <string name="saved_photo">%1$s saved</string>
     <string name="no_items">No photos yet.</string>
-
-    <string name="pos_searching">Searching for location… (max 20 s)</string>
-    <string name="pos_gps">Location ±%1$d m</string>
-    <string name="pos_last">Last known location (%1$s) ±%2$d m</string>
-    <string name="pos_none">Location not available</string>
-    <string name="pos_missing">No location</string>
-
+    <string name="pos_searching">Searching for GPS… (max 20 s)</string>
+    <string name="pos_gps">GPS ±%1$d m</string>
+    <string name="pos_last">Last known GPS (%1$s) ±%2$d m</string>
+    <string name="pos_none">GPS not available</string>
+    <string name="pos_missing">No GPS</string>
     <string name="perm_location">Location permission not granted</string>
     <string name="perm_audio">Microphone permission not granted: use Type</string>
     <string name="perm_camera">Camera permission is needed to take photos</string>
@@ -91,7 +86,7 @@
     <string name="rep_client">Client</string>
     <string name="rep_site">Site</string>
     <string name="rep_tech">Author</string>
-    <string name="rep_position">Position</string>
+    <string name="rep_position">GPS coordinates</string>
     <string name="rep_last_known">last known position, %1$s</string>
     <string name="rep_photos">Photos</string>
     <string name="rep_page">Page</string>
@@ -123,10 +118,9 @@
     <string name="video_unavailable">Video is not available on this phone (photos work normally).</string>
     <string name="saved_video">%1$s saved</string>
     <string name="err_video">Video not saved (code %1$d)</string>
-    <string name="videos_count">%1$d videos</string>
     <string name="video_title_for">%1$s · video title</string>
     <string name="video_title_hint">Video title</string>
-    <string name="include_videos">Include videos (names only)</string>
+    <string name="include_videos">Show videos in the report (names only)</string>
     <string name="rep_doc_title">Quick Inspection Report</string>
     <string name="rep_title_label">Title</string>
     <string name="rep_videos">Videos</string>
@@ -158,21 +152,21 @@
     <string name="lang_de">Deutsch</string>
     <string name="report_lang_note">Captions stay in the language you typed or dictated them. To translate them, use an online translator (e.g. Google Translate or DeepL) on the Word file: a connection is needed.</string>
     <string name="help_1_t">1. Starting an inspection</string>
-    <string name="help_1_b">«New inspection»: only the title is required. Client, site and auditor are optional; the default auditor is set in Settings. «Location» records the coordinates of the place: indoors the GPS may not answer, and the last known position is saved instead.</string>
+    <string name="help_1_b">«New inspection»: only the title is required; client, site and other attendees are optional, each with its own microphone. With «dictation automatically» on, the fields are dictated one after the other (yellow border = field listening). The auditor comes from Settings: tap it to change it. «GPS» records the coordinates of the place: indoors the GPS may not answer, and the last known position is saved instead.</string>
     <string name="help_2_t">2. Taking photos</string>
-    <string name="help_2_b">Yellow button or volume-up key (Bluetooth selfie remotes work too). Zoom with the slider or with two fingers. Every photo is saved immediately with date, time and location.</string>
+    <string name="help_2_b">Yellow SHOOT button or either volume key (Bluetooth selfie remotes work too); hold SHOOT for the self-timer. Zoom with the quick keys (wide angle if the phone offers it, 1×, 2×, 3×), with the slider or with two fingers; the app starts at 1× and keeps the zoom between shots. Note: the FBAu camera does not correct wide-angle distortion; for photos without distortion use the phone Camera and then import. tap a point to focus and expose on it. Flash (OFF / AUTO / ON) and TORCH are at the top: yellow means on. Under the flash are FRONT / REAR and LEVEL. The HQ switch takes the next photo at full resolution, then turns off by itself. «Import from Gallery» adds photos and videos from the phone to the current room. Every photo is saved immediately with date, time and location.</string>
     <string name="help_3_t">3. Captions</string>
-    <string name="help_3_b">After each shot choose: Dictate (speech recognition), Type (keyboard) or Next (no caption, add it later). The text is saved while you dictate or type and can always be corrected. In Settings you can make dictation start by itself after each shot.</string>
+    <string name="help_3_b">After each shot choose: Dictate (speech recognition), Type (keyboard) or Next (no caption, add it later). The text is saved while you dictate or type and can always be corrected. The NOTE button creates a free note without a photo (N01, N02…), dictated or typed, in the current room. In Settings you can make dictation start by itself.</string>
     <string name="help_4_t">4. Dictation without network</string>
     <string name="help_4_b">Dictation works offline if the phone has the voice pack for the language. Install Gboard (Google keyboard) and download it in Gboard › Settings › Voice typing. You do not need to use it as your keyboard.</string>
     <string name="help_5_t">5. Videos</string>
-    <string name="help_5_b">VIDEO button or volume-down key to start and stop. At the end type or dictate the title. In the report videos appear only as name and file, if you tick «Include videos».</string>
+    <string name="help_5_b">VIDEO button to start and stop (the volume keys take photos only). At the end type or dictate the title. In the report videos appear only as name and file, if you tick «Include videos».</string>
     <string name="help_6_t">6. Rooms</string>
     <string name="help_6_b">With «Room» you create a new room (typed or dictated name) or go back to an existing one: the next photos and videos go there. In Review you can reorder, rename and delete rooms and move photos between them.</string>
     <string name="help_7_t">7. Review</string>
-    <string name="help_7_b">Reorder with ↑ ↓, leave a photo out of the report, group several photos under one caption (Select › Group), annotate with arrows, circles, free hand and text (the original stays untouched), send a single photo, delete.</string>
+    <string name="help_7_b">Reorder with ↑ ↓, leave an item out of the report, group several photos under one caption (Select › Group), annotate with arrows, circles, free hand and text (the original stays untouched), send a single photo, delete. Under each room: «+ Note» and «+ Import from Gallery». Each card can be marked Compliant (green), To be checked (yellow) or Non-compliant (red): the mark appears in the report. The room name stays at the top while you scroll its cards; tap it to collapse or expand the room.</string>
     <string name="help_8_t">8. Report</string>
-    <string name="help_8_b">Choose 1, 2 or 4 photos per page, then create and open, or create and send, the PDF or the Word file. Report headings follow the app language (Settings › App language); captions stay as written. «Send photos (ZIP)» sends the originals: above 25 MB use Drive or WeTransfer instead of e-mail.</string>
+    <string name="help_8_b">Choose 1, 2 or 4 photos per page, then create and open, or create and send, the PDF or the Word file. «Send photos (ZIP)» sends the originals; «Send inspection (photos + docx)» sends the Word report and the original photos in one ZIP, videos only if you tick «Include videos». Above 25 MB use Drive or WeTransfer instead of e-mail. «Create ZIP for USB» saves a complete ZIP (Word report, photos and videos) in the phone, in the Download/FBAu folder, to copy to the PC with the cable.</string>
     <string name="help_9_t">9. Interruptions</string>
     <string name="help_9_b">Calls, WhatsApp or other apps lose nothing: everything is saved at once, including the text dictated so far and the video recorded. If the phone closes the app, on reopening it asks whether to resume the inspection.</string>
     <string name="help_10_t">10. Files and privacy</string>
@@ -182,4 +176,108 @@
     <string name="app_lang">App language</string>
     <string name="lang_auto">Automatic (phone language)</string>
     <string name="app_lang_note">Also changes the report headings and the dictation language. Captions stay as you wrote them.</string>
+    <!-- 1.1 -->
+    <string name="attendees_label">Other attendees (optional)</string>
+    <string name="attendees_hint">e.g. M. Smith (H&amp;S), L. Green</string>
+    <string name="auditor_line">Auditor: %1$s</string>
+    <string name="new_survey_note">Tap a field to stop dictation and type. Everything can be changed later.</string>
+    <string name="listening_n">Listening… (%1$d of %2$d)</string>
+    <string name="skip">Skip</string>
+    <string name="repeat">Repeat</string>
+    <string name="flash">Flash</string>
+    <string name="torch">TORCH</string>
+    <string name="import_gallery">Import from Gallery</string>
+    <string name="import_none">No photo or video could be imported.</string>
+    <string name="import_done">%1$d added to %2$s</string>
+    <string name="import_done_in">%1$d added to %2$s › %3$s</string>
+    <string name="note">NOTE</string>
+    <string name="note_word">Note</string>
+    <string name="note_for">%1$s · note</string>
+    <string name="note_hint">Note text</string>
+    <string name="delete_note_text">The note will be permanently deleted.</string>
+    <string name="flag_none">None</string>
+    <string name="flag_ok">Compliant</string>
+    <string name="flag_check">To be checked</string>
+    <string name="flag_not_ok">Non-compliant</string>
+    <string name="rep_note_label">Note %1$s</string>
+    <string name="rep_notes">Notes</string>
+    <string name="rep_attendees">Other attendees</string>
+    <string name="send_survey">Send inspection (photos + docx)</string>
+    <string name="videos_in_survey">Videos in the inspection: %1$d (%2$s MB)</string>
+    <string name="zip_include_videos">Include videos</string>
+    <string name="hand_question">Which hand do you prefer to hold the phone with?</string>
+    <string name="hand_right">Right (R)</string>
+    <string name="hand_left">Left (L)</string>
+    <string name="photo_quality">Photo quality</string>
+    <string name="q_max">MAX – full camera resolution</string>
+    <string name="q_high">High – 80% of the pixels</string>
+    <string name="q_medium">Medium – 50% of the pixels</string>
+    <string name="q_low">Low – 25% of the pixels</string>
+    <string name="q_basic">BASIC – 1600 px</string>
+    <string name="photo_quality_note">Never below 1600 px on the long side. The HQ switch on the camera screen takes the next photo at MAX. Imported images are kept exactly as they are.</string>
+    <string name="share_survey">Inspection</string>
+    <string name="change">Change</string>
+    <string name="share_copy_note">The files are copied into the inspection: you can delete them from the gallery or the chat.</string>
+    <string name="add">Add</string>
+    <string name="help_12_t">12. Share to FBAu</string>
+    <string name="help_12_b">From WhatsApp, Gallery or Files: Share › FBAu. Choose the inspection and the room (already set to the open ones) and tap Add. Photos and videos are copied unchanged and marked «imp». For a PDF from a client, take a screenshot of the page and share it.</string>
+    <string name="help_13_t">14. Hand and photo quality</string>
+    <string name="help_13_b">The R / L button at the top mirrors the camera controls for the right or left hand: white = your hand from Settings, yellow = changed for this inspection only. In Settings choose your hand and the photo quality (MAX, High, Medium, Low, BASIC).</string>
+    <!-- 1.2 -->
+    <string name="front">FRONT</string>
+    <string name="rear">REAR</string>
+    <string name="camera_switch">Camera, tap to switch</string>
+    <string name="light">LIGHT</string>
+    <string name="level">LEVEL</string>
+    <string name="level_straight">straight</string>
+    <string name="level_in_bubble">level</string>
+    <string name="level_unavailable">This phone has no sensor for the spirit level.</string>
+    <string name="level_line">Level: %1$s</string>
+    <string name="level_remove">Remove the level value</string>
+    <string name="grid">Grid on the camera</string>
+    <string name="level_settings">Spirit level</string>
+    <string name="level_haptic">Vibrate when level</string>
+    <string name="level_calibrate">Calibrate</string>
+    <string name="level_reset">Reset calibration</string>
+    <string name="level_cal_on">Calibrated on %1$s</string>
+    <string name="level_cal_off">Not calibrated</string>
+    <string name="cal_title">Spirit level calibration</string>
+    <string name="cal_step1">1. Lay the phone screen up on a stable surface: it does not need to be perfectly level. Line it up with an edge (for example of the table) and tap «Reading 1». Do not touch it during the reading.</string>
+    <string name="cal_step2">2. Turn the phone by 180° on the same spot, lined up with the same edge, and tap «Reading 2».</string>
+    <string name="cal_measure1">Reading 1</string>
+    <string name="cal_measure2">Reading 2</string>
+    <string name="cal_measuring">Reading, do not touch the phone…</string>
+    <string name="cal_done">Calibration saved. Correction: %1$s. Surface tilt: %2$s.</string>
+    <string name="cal_error_flat">The phone is not lying flat, screen up. Try again.</string>
+    <string name="cal_error_moved">The two readings do not match: the phone moved or was not turned on the same spot. Start again from reading 1.</string>
+    <string name="cal_live">Current reading: %1$s</string>
+    <string name="cal_note">Once is enough; repeat it after a hard knock or if you change the case. It also corrects the level upright and on the long side.</string>
+    <string name="help_14_t">15. Front camera and light</string>
+    <string name="help_14_b">The FRONT / REAR button switches camera; the choice is remembered. With the front camera preview and photo are not mirrored: you see what will be in the photo. The rear LED cannot be used with the front camera: instead of the TORCH there is LIGHT, which shows a white frame and sets the screen to full brightness until you turn it off. The front flash (OFF / ON) lights up the screen when the photo is taken. Quality, HQ, video, notes and level work as with the rear camera.</string>
+    <string name="help_15_t">16. Spirit level</string>
+    <string name="help_15_b">The LEVEL button shows the tilt of the phone over the preview (it is not in the photo). It recognises how you hold the phone: upright and on the long side a horizon line with the angle (+ = phone turned clockwise); lying flat a bubble with X (+ = right side higher) and Y (+ = top side higher). Colours: green ≤ 0.5° = straight; orange 0.5°–2° = almost there, correct slowly; red over 2° = crooked. With the level on, the angle is also saved with notes (NOTE): for example lay the phone on a beam, press NOTE and type «beam B3»; the angle appears next to N01 as for photos. With the level on, the angle at the moment of the shot is saved with the photo: in Review it appears under the caption (remove it with ×), in the report in square brackets next to the number, e.g. F01 [+1.8°], F03 [X +0.3° · Y −0.1°], or for a group F04–F06 [+0.2° · −1.1° · +0.5°] in photo order. The level turns off when you turn it off, close the inspection or close the app. In Settings you can turn off the vibration when it becomes level.</string>
+    <string name="help_16_t">17. Spirit level calibration</string>
+    <string name="help_16_b">Every sensor has a small factory error. Settings › Spirit level › Calibrate: lay the phone screen up on a stable surface, even not perfect, tap «Reading 1», turn it by 180° on the same spot and tap «Reading 2». The app averages the two readings, finds the sensor error and subtracts it from all readings, upright and on the long side too. Once is enough; repeat it after a hard knock or if you change the case. «Reset calibration» goes back to the factory values.</string>
+    <string name="help_17_t">18. Self-timer and grid</string>
+    <string name="help_17_b">Hold SHOOT: the phone vibrates and a 5-second countdown starts. Tapping SHOOT again (or a volume key) stops the countdown and shoots at once. ⚠️ Warning: if the app is interrupted during the countdown (incoming call, leaving the camera screen, phone freezing) the self-timer is cancelled and no photo is taken. For important photos turn on «Do not disturb» or airplane mode. In Settings you can show a grid (rule of thirds) on the preview: it helps to line things up and is not in the photo.</string>
+    <string name="help_photo_t">13. Special photos with the phone Camera</string>
+    <string name="help_photo_b">For special shots you can safely use the phone’s Camera app and then bring the photos into the inspection with «Import from Gallery» or with Share › FBAu. Pros: all the functions of the system camera (telephoto and optical zoom, wide angle, macro, night mode, HDR, full resolution); the file arrives in FBAu identical to the original. Cons: the photo has no level angle; it must be assigned to the right room when importing; in the report it is marked «imp»; the quality preset is not applied, so files can be heavier (bigger zip and report); GPS coordinates are not guaranteed (it depends, among other things, on the phone, the Android version and the settings).</string>
+    <plurals name="photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="videos_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="share_add_title">
+        <item quantity="one">Add %1$d item to…</item>
+        <item quantity="other">Add %1$d items to…</item>
+    </plurals>
+    <string name="zip_usb">Create ZIP for USB</string>
+    <string name="zip_usb_done">ZIP saved in %1$s (%2$s MB). Connect the phone to the PC with the cable and copy it from there.</string>
 </resources>

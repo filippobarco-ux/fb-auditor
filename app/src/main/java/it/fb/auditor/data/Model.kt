@@ -20,12 +20,27 @@ object Iso {
     }
 }
 
-/** File names: aa-mm-gg_hh-mm-ss_F01.jpg / aa-mm-gg_hh-mm-ss_V01.mp4 */
+/** File names: aa-mm-gg_hh-mm-ss_F01.jpg / aa-mm-gg_hh-mm-ss_V01.mp4 (imported files keep their own extension). */
 object FileNames {
     private fun stamp(ts: Long) = SimpleDateFormat("yy-MM-dd_HH-mm-ss", Locale.US).format(Date(ts))
-    fun photo(ts: Long, n: Int) = stamp(ts) + String.format(Locale.US, "_F%02d.jpg", n)
-    fun video(ts: Long, n: Int) = stamp(ts) + String.format(Locale.US, "_V%02d.mp4", n)
-    val PHOTO_REGEX = Regex("""^\d{2}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_F(\d+)\.jpg$""")
+    fun photo(ts: Long, n: Int, ext: String = "jpg") = stamp(ts) + String.format(Locale.US, "_F%02d.", n) + ext
+    fun video(ts: Long, n: Int, ext: String = "mp4") = stamp(ts) + String.format(Locale.US, "_V%02d.", n) + ext
+    val PHOTO_REGEX = Regex("""^\d{2}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_F(\d+)\.(jpg|jpeg|png|heic|heif|webp)$""", RegexOption.IGNORE_CASE)
+}
+
+/** Item types. */
+object ItemType {
+    const val PHOTO = "foto"
+    const val VIDEO = "video"
+    const val NOTE = "nota"
+}
+
+/** Review flags ("segnalazione"). */
+object Flag {
+    const val OK = "conforme"
+    const val CHECK = "da_verificare"
+    const val NOT_OK = "non_conforme"
+    val ALL = listOf(OK, CHECK, NOT_OK)
 }
 
 private fun JSONObject.str(name: String): String? = if (isNull(name)) null else optString(name)
@@ -68,9 +83,9 @@ data class Group(val id: String, val caption: String = "") {
 
 data class Item(
     val id: String,
-    val type: String,               // "foto" | "video"
+    val type: String,               // "foto" | "video" | "nota"
     val number: Int,                // never reused, never renumbered
-    val file: String,               // relative to the survey folder, e.g. media/26-12-16_10-42-13_F01.jpg
+    val file: String,               // relative to the survey folder, e.g. media/26-12-16_10-42-13_F01.jpg ("" for notes)
     val annotated: String? = null,  // annotated copy (_ann), from M2
     val room: String? = null,
     val group: String? = null,
@@ -79,9 +94,19 @@ data class Item(
     val timeMs: Long,
     val gps: GeoPoint? = null,
     val order: Int,
-    val inReport: Boolean = true
+    val inReport: Boolean = true,
+    val imported: Boolean = false,  // copied from the gallery or shared from another app
+    val flag: String? = null,       // Flag.OK / CHECK / NOT_OK
+    val level: Level? = null        // spirit level reading at the moment of the shot
 ) {
-    fun label(): String = String.format(Locale.US, if (type == "video") "V%02d" else "F%02d", number)
+    val isNote: Boolean get() = type == ItemType.NOTE
+    val isVideo: Boolean get() = type == ItemType.VIDEO
+
+    fun label(): String = String.format(
+        Locale.US,
+        when (type) { ItemType.VIDEO -> "V%02d"; ItemType.NOTE -> "N%02d"; else -> "F%02d" },
+        number
+    )
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -97,6 +122,9 @@ data class Item(
         .put("gps", nul(gps?.toJson()))
         .put("ordine", order)
         .put("nel_report", inReport)
+        .put("importata", imported)
+        .put("segnalazione", nul(flag))
+        .put("livella", nul(level?.toJson()))
 
     companion object {
         fun fromJson(o: JSONObject) = Item(
@@ -112,8 +140,46 @@ data class Item(
             timeMs = Iso.parse(o.str("ora")) ?: 0L,
             gps = GeoPoint.fromJson(o.optJSONObject("gps")),
             order = o.optInt("ordine"),
-            inReport = o.optBoolean("nel_report", true)
+            inReport = o.optBoolean("nel_report", true),
+            imported = o.optBoolean("importata", false),
+            flag = o.str("segnalazione"),
+            level = Level.fromJson(o.optJSONObject("livella"))
         )
+    }
+}
+
+/**
+ * Spirit level reading saved with a photo.
+ * mode: "verticale" / "orizzontale" (one angle, + = phone turned clockwise) or "piano" (x, y; + = right / top side higher).
+ */
+data class Level(val mode: String, val angle: Double = 0.0, val x: Double = 0.0, val y: Double = 0.0) {
+    val isFlat: Boolean get() = mode == FLAT
+
+    /** "+1,8°" or "X +0,3° · Y −0,1°" (decimal separator of the app language). */
+    fun text(locale: Locale = Locale.getDefault()): String =
+        if (isFlat) "X " + deg(x, locale) + " · Y " + deg(y, locale) else deg(angle, locale)
+
+    fun toJson(): JSONObject = JSONObject().put("modo", mode).apply {
+        if (isFlat) put("x", x).put("y", y) else put("angolo", angle)
+    }
+
+    companion object {
+        const val VERTICAL = "verticale"
+        const val LANDSCAPE = "orizzontale"
+        const val FLAT = "piano"
+
+        fun deg(v: Double, locale: Locale): String {
+            val r = Math.round(v * 10.0) / 10.0
+            val t = String.format(locale, "%+.1f°", if (r == 0.0) 0.0 else r)
+            return t.replace('-', '−').replace("+0,0°", "0,0°").replace("+0.0°", "0.0°")
+        }
+
+        fun fromJson(o: JSONObject?): Level? {
+            if (o == null) return null
+            val m = o.optString("modo", "")
+            if (m.isBlank()) return null
+            return Level(m, o.optDouble("angolo", 0.0), o.optDouble("x", 0.0), o.optDouble("y", 0.0))
+        }
     }
 }
 
@@ -124,6 +190,8 @@ data class Survey(
     val client: String? = null,
     val site: String? = null,
     val technician: String? = null,
+    val attendees: String? = null,         // "altri presenti"
+    val hand: String? = null,              // "R" | "L": hand chosen for this survey (null = Settings)
     val startMs: Long,
     val position: GeoPoint? = null,
     val positionStatus: String? = null,   // "gps" | "ultima_nota" | "non_disponibile"
@@ -134,9 +202,11 @@ data class Survey(
     val items: List<Item> = emptyList(),
     val nextPhoto: Int = 1,
     val nextVideo: Int = 1,
+    val nextNote: Int = 1,
     val updatedMs: Long
 ) {
-    fun photoCount() = items.count { it.type == "foto" }
+    fun photoCount() = items.count { it.type == ItemType.PHOTO }
+    fun noteCount() = items.count { it.type == ItemType.NOTE }
 
     fun toJson(): JSONObject = JSONObject()
         .put("schema", schema)
@@ -145,6 +215,8 @@ data class Survey(
         .put("cliente", nul(client))
         .put("sito", nul(site))
         .put("tecnico", nul(technician))
+        .put("altri_presenti", nul(attendees))
+        .put("mano", nul(hand))
         .put("inizio", Iso.format(startMs))
         .put("posizione", nul(position?.toJson()))
         .put("stato_posizione", nul(positionStatus))
@@ -155,6 +227,7 @@ data class Survey(
         .put("elementi", JSONArray(items.map { it.toJson() }))
         .put("prossima_foto", nextPhoto)
         .put("prossimo_video", nextVideo)
+        .put("prossima_nota", nextNote)
         .put("aggiornato", Iso.format(updatedMs))
 
     companion object {
@@ -170,6 +243,8 @@ data class Survey(
                 client = o.str("cliente"),
                 site = o.str("sito"),
                 technician = o.str("tecnico"),
+                attendees = o.str("altri_presenti"),
+                hand = o.str("mano"),
                 startMs = start,
                 position = GeoPoint.fromJson(o.optJSONObject("posizione")),
                 positionStatus = o.str("stato_posizione"),
@@ -180,6 +255,7 @@ data class Survey(
                 items = (0 until itemsA.length()).map { Item.fromJson(itemsA.getJSONObject(it)) },
                 nextPhoto = o.optInt("prossima_foto", 1),
                 nextVideo = o.optInt("prossimo_video", 1),
+                nextNote = o.optInt("prossima_nota", 1),
                 updatedMs = Iso.parse(o.str("aggiornato")) ?: start
             )
         }

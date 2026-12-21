@@ -3,7 +3,7 @@
     <string name="new_survey">Nuovo sopralluogo</string>
     <string name="settings">Impostazioni</string>
     <string name="no_surveys">Nessun sopralluogo.</string>
-    <string name="title_label">Titolo *</string>
+    <string name="title_label">Titolo</string>
     <string name="client_label">Cliente (facoltativo)</string>
     <string name="site_label">Sito (facoltativo)</string>
     <string name="create">Crea</string>
@@ -12,18 +12,15 @@
     <string name="yes">Sì</string>
     <string name="no">No</string>
     <string name="back">Indietro</string>
-    <string name="photos_count">%1$d foto</string>
 
     <string name="theme">Tema</string>
     <string name="theme_auto">Automatico (segue il telefono)</string>
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
-    <string name="auto_dictation">Avvia la dettatura automaticamente dopo ogni scatto</string>
-
+    <string name="auto_dictation">Avvia la dettatura automaticamente (dopo ogni scatto e campo per campo nel nuovo sopralluogo)</string>
     <string name="recover_title">Recuperare il sopralluogo in corso?</string>
     <string name="recover_text">L\'app è stata chiusa durante il sopralluogo \"%1$s\". Tutti gli elementi salvati sono conservati.</string>
-
-    <string name="position">Posizione</string>
+    <string name="position">GPS</string>
     <string name="items">Revisione</string>
     <string name="close">Chiudi</string>
     <string name="shoot">SCATTA</string>
@@ -36,13 +33,11 @@
     <string name="caption_for">%1$s · didascalia</string>
     <string name="saved_photo">%1$s salvata</string>
     <string name="no_items">Ancora nessuna foto.</string>
-
-    <string name="pos_searching">Ricerca posizione… (max 20 s)</string>
-    <string name="pos_gps">Posizione ±%1$d m</string>
-    <string name="pos_last">Ultima posizione nota (%1$s) ±%2$d m</string>
-    <string name="pos_none">Posizione non disponibile</string>
-    <string name="pos_missing">Posizione non registrata</string>
-
+    <string name="pos_searching">Ricerca GPS… (max 20 s)</string>
+    <string name="pos_gps">GPS ±%1$d m</string>
+    <string name="pos_last">Ultimo GPS noto (%1$s) ±%2$d m</string>
+    <string name="pos_none">GPS non disponibile</string>
+    <string name="pos_missing">GPS non registrato</string>
     <string name="perm_location">Permesso posizione non concesso</string>
     <string name="perm_audio">Permesso microfono non concesso: usa Scrivi</string>
     <string name="perm_camera">Serve il permesso fotocamera per scattare</string>
@@ -87,7 +82,7 @@
     <string name="rep_client">Cliente</string>
     <string name="rep_site">Sito</string>
     <string name="rep_tech">Autore</string>
-    <string name="rep_position">Posizione</string>
+    <string name="rep_position">Coordinate GPS</string>
     <string name="rep_last_known">ultima posizione nota, %1$s</string>
     <string name="rep_photos">Foto</string>
     <string name="rep_page">Pagina</string>
@@ -119,10 +114,9 @@
     <string name="video_unavailable">Video non disponibile su questo telefono (le foto funzionano normalmente).</string>
     <string name="saved_video">%1$s salvato</string>
     <string name="err_video">Video non salvato (codice %1$d)</string>
-    <string name="videos_count">%1$d video</string>
     <string name="video_title_for">%1$s · titolo video</string>
     <string name="video_title_hint">Titolo del video</string>
-    <string name="include_videos">Inserisci i video (solo i nomi)</string>
+    <string name="include_videos">Inserisci i video nel report (solo i nomi)</string>
     <string name="rep_doc_title">Quick-Report di Sopralluogo</string>
     <string name="rep_title_label">Titolo</string>
     <string name="rep_videos">Video</string>
@@ -155,21 +149,21 @@
     <string name="lang_de">Deutsch</string>
     <string name="report_lang_note">Le didascalie restano nella lingua in cui le hai scritte o dettate. Per tradurle usa un traduttore online (es. Google Traduttore o DeepL) sul file Word: serve la connessione.</string>
     <string name="help_1_t">1. Iniziare un sopralluogo</string>
-    <string name="help_1_b">«Nuovo sopralluogo»: basta il titolo. Cliente, sito e auditor sono facoltativi; l\'auditor predefinito si imposta nelle Impostazioni. «Posizione» registra le coordinate del luogo: al chiuso il GPS può non rispondere, e allora viene salvata l\'ultima posizione nota.</string>
+    <string name="help_1_b">«Nuovo sopralluogo»: basta il titolo; cliente, sito e altri presenti sono opzionali, ognuno con il suo microfono. Con la «dettatura automatica» attiva i campi si dettano uno dopo l’altro (bordo giallo = campo in ascolto). L’auditor viene dalle Impostazioni: toccalo per cambiarlo. «GPS» registra le coordinate del luogo: al chiuso il GPS può non rispondere, e viene salvata l’ultima posizione nota.</string>
     <string name="help_2_t">2. Scattare le foto</string>
-    <string name="help_2_b">Pulsante giallo oppure tasto volume su (funziona anche con i telecomandini Bluetooth da selfie). Zoom con il cursore o con due dita. Ogni foto viene salvata subito, con data, ora e posizione.</string>
+    <string name="help_2_b">Pulsante giallo SCATTA oppure uno dei due tasti del volume (funzionano anche i telecomandini Bluetooth da selfie); tieni premuto SCATTA per l’autoscatto. Zoom con i tasti rapidi (grandangolo se il telefono lo offre, 1×, 2×, 3×), con il cursore o con due dita; l’app parte da 1× e mantiene lo zoom tra uno scatto e l’altro. Attenzione: la fotocamera di FBAu non corregge le distorsioni del grandangolo; per foto senza distorsioni usa la Fotocamera del telefono e poi importa. tocca un punto per mettere a fuoco ed esporre lì. Flash (OFF / AUTO / ON) e TORCIA sono in alto: giallo = acceso. Sotto il flash ci sono FRONTE / RETRO e LIVELLA. L’interruttore HQ scatta la foto successiva alla risoluzione piena, poi si spegne da solo. «Importa da Galleria» aggiunge foto e video del telefono all’ambiente corrente. Ogni foto viene salvata subito, con data, ora e posizione.</string>
     <string name="help_3_t">3. Didascalie</string>
-    <string name="help_3_b">Dopo lo scatto scegli: Detta (riconoscimento vocale), Scrivi (tastiera) o Procedi (senza didascalia, la aggiungi dopo). Il testo si salva mentre detti o scrivi ed è sempre correggibile. Nelle Impostazioni puoi far partire la dettatura da sola dopo ogni scatto.</string>
+    <string name="help_3_b">Dopo lo scatto scegli: Detta (riconoscimento vocale), Scrivi (tastiera) o Procedi (senza didascalia, la aggiungi dopo). Il testo si salva mentre detti o scrivi ed è sempre correggibile. Il pulsante NOTA crea una nota libera senza foto (N01, N02…), dettata o scritta, nell’ambiente corrente. Nelle Impostazioni puoi far partire la dettatura da sola.</string>
     <string name="help_4_t">4. Dettatura senza rete</string>
     <string name="help_4_b">La dettatura funziona offline se sul telefono c\'è il pacchetto vocale della lingua. Installa Gboard (tastiera Google) e scaricalo in Gboard › Impostazioni › Digitazione vocale. Non serve usarla come tastiera.</string>
     <string name="help_5_t">5. Video</string>
-    <string name="help_5_b">Pulsante VIDEO oppure tasto volume giù per avviare e fermare. Al termine scrivi o detta il titolo. Nel report i video compaiono solo come nome e file, se spunti «Inserisci i video».</string>
+    <string name="help_5_b">Pulsante VIDEO per avviare e fermare (i tasti del volume scattano solo foto). Al termine scrivi o detta il titolo. Nel report i video compaiono solo come nome e file, se spunti «Inserisci i video».</string>
     <string name="help_6_t">6. Ambienti</string>
     <string name="help_6_b">Con «Ambiente» crei un nuovo ambiente (nome scritto o dettato) o torni a uno esistente: le foto e i video successivi finiscono lì. In Revisione puoi riordinare, rinominare ed eliminare gli ambienti e spostarvi le foto.</string>
     <string name="help_7_t">7. Revisione</string>
-    <string name="help_7_b">Riordina con ↑ ↓, togli una foto dal report, raggruppa più foto sotto un\'unica didascalia (Seleziona › Raggruppa), annota con frecce, cerchi, mano libera e testo (l\'originale resta intatto), invia una singola foto, elimina.</string>
+    <string name="help_7_b">Riordina con ↑ ↓, togli un elemento dal report, raggruppa più foto sotto un’unica didascalia (Seleziona › Raggruppa), annota con frecce, cerchi, mano libera e testo (l’originale resta intatto), invia una singola foto, elimina. Sotto ogni ambiente: «+ Nota» e «+ Importa da Galleria». Ogni scheda si può segnalare Conforme (verde), Da verificare (giallo) o Non conforme (rosso): la segnalazione compare nel report. Il nome dell’ambiente resta in alto mentre scorri le sue schede; toccalo per chiudere o riaprire l’ambiente.</string>
     <string name="help_8_t">8. Report</string>
-    <string name="help_8_b">Scegli 1, 2 o 4 foto per pagina, poi crea e apri, oppure crea e invia, il PDF o il Word. Le intestazioni del report seguono la lingua dell\'app (Impostazioni › Lingua app); le didascalie restano come le hai scritte. «Invia foto (ZIP)» manda gli originali: oltre 25 MB usa Drive o WeTransfer invece dell\'e-mail.</string>
+    <string name="help_8_b">Scegli 1, 2 o 4 foto per pagina, poi crea e apri, oppure crea e invia, il PDF o il Word. «Invia foto (ZIP)» invia gli originali; «Invia Sopralluogo (foto+docx)» invia in un unico ZIP il report Word e le foto originali, i video solo se spunti «Includi video». Oltre 25 MB usa Drive o WeTransfer invece della mail. «Crea ZIP per USB» salva nel telefono uno ZIP completo (report Word, foto e video) nella cartella Download/FBAu, da copiare sul PC con il cavo.</string>
     <string name="help_9_t">9. Interruzioni</string>
     <string name="help_9_b">Chiamate, WhatsApp o altre app non fanno perdere nulla: tutto è salvato subito, compresi il testo dettato fino a quel momento e il video registrato. Se il telefono chiude l\'app, alla riapertura ti chiede se recuperare il sopralluogo.</string>
     <string name="help_10_t">10. File e privacy</string>
@@ -179,4 +173,108 @@
     <string name="app_lang">Lingua app</string>
     <string name="lang_auto">Automatico (lingua del telefono)</string>
     <string name="app_lang_note">Cambia anche le intestazioni del report e la lingua della dettatura. Le didascalie restano come le hai scritte.</string>
+    <!-- 1.1 -->
+    <string name="attendees_label">Altri presenti (facoltativo)</string>
+    <string name="attendees_hint">Es. M. Bianchi (RSPP), L. Verdi</string>
+    <string name="auditor_line">Auditor: %1$s</string>
+    <string name="new_survey_note">Tocca un campo per fermare la dettatura e scrivere a mano. Tutti i dati si possono modificare dopo.</string>
+    <string name="listening_n">In ascolto… (%1$d di %2$d)</string>
+    <string name="skip">Salta</string>
+    <string name="repeat">Ripeti</string>
+    <string name="flash">Flash</string>
+    <string name="torch">TORCIA</string>
+    <string name="import_gallery">Importa da Galleria</string>
+    <string name="import_none">Nessuna foto o video importato.</string>
+    <string name="import_done">%1$d aggiunti a %2$s</string>
+    <string name="import_done_in">%1$d aggiunti a %2$s › %3$s</string>
+    <string name="note">NOTA</string>
+    <string name="note_word">Nota</string>
+    <string name="note_for">%1$s · nota</string>
+    <string name="note_hint">Testo della nota</string>
+    <string name="delete_note_text">La nota sarà eliminata definitivamente.</string>
+    <string name="flag_none">Nessuna</string>
+    <string name="flag_ok">Conforme</string>
+    <string name="flag_check">Da verificare</string>
+    <string name="flag_not_ok">Non conforme</string>
+    <string name="rep_note_label">Nota %1$s</string>
+    <string name="rep_notes">Note</string>
+    <string name="rep_attendees">Altri presenti</string>
+    <string name="send_survey">Invia Sopralluogo (foto+docx)</string>
+    <string name="videos_in_survey">Video nel sopralluogo: %1$d (%2$s MB)</string>
+    <string name="zip_include_videos">Includi video</string>
+    <string name="hand_question">Con quale mano preferisci usare il telefono?</string>
+    <string name="hand_right">Destra (R)</string>
+    <string name="hand_left">Sinistra (L)</string>
+    <string name="photo_quality">Qualità foto</string>
+    <string name="q_max">MAX – risoluzione piena della fotocamera</string>
+    <string name="q_high">Alta – 80% dei pixel</string>
+    <string name="q_medium">Media – 50% dei pixel</string>
+    <string name="q_low">Bassa – 25% dei pixel</string>
+    <string name="q_basic">BASIC – 1600 px</string>
+    <string name="photo_quality_note">Mai sotto 1600 px sul lato lungo. L’interruttore HQ nella fotocamera scatta la foto successiva in MAX. Le immagini importate restano identiche all’originale.</string>
+    <string name="share_survey">Sopralluogo</string>
+    <string name="change">Cambia</string>
+    <string name="share_copy_note">I file vengono copiati nel sopralluogo: puoi cancellarli dalla galleria o dalla chat.</string>
+    <string name="add">Aggiungi</string>
+    <string name="help_12_t">12. Condividi → FBAu</string>
+    <string name="help_12_b">Da WhatsApp, Galleria o Archivio: Condividi › FBAu. Scegli sopralluogo e ambiente (già impostati su quelli aperti) e tocca Aggiungi. Foto e video vengono copiati identici e marcati «imp». Per un PDF del cliente fai uno screenshot della pagina e condividilo.</string>
+    <string name="help_13_t">14. Mano e qualità foto</string>
+    <string name="help_13_b">Il tasto R / L in alto specchia i comandi della fotocamera per la mano destra o sinistra: bianco = la tua mano delle Impostazioni, giallo = cambiata solo per questo sopralluogo. Nelle Impostazioni scegli la mano e la qualità foto (MAX, Alta, Media, Bassa, BASIC).</string>
+    <!-- 1.2 -->
+    <string name="front">FRONTE</string>
+    <string name="rear">RETRO</string>
+    <string name="camera_switch">Camera, tocca per cambiare</string>
+    <string name="light">LUCE</string>
+    <string name="level">LIVELLA</string>
+    <string name="level_straight">dritta</string>
+    <string name="level_in_bubble">in bolla</string>
+    <string name="level_unavailable">Questo telefono non ha il sensore per la livella.</string>
+    <string name="level_line">Livella: %1$s</string>
+    <string name="level_remove">Togli il valore della livella</string>
+    <string name="grid">Griglia sulla fotocamera</string>
+    <string name="level_settings">Livella</string>
+    <string name="level_haptic">Vibrazione quando è in bolla</string>
+    <string name="level_calibrate">Calibra</string>
+    <string name="level_reset">Azzera calibrazione</string>
+    <string name="level_cal_on">Calibrata il %1$s</string>
+    <string name="level_cal_off">Non calibrata</string>
+    <string name="cal_title">Calibrazione livella</string>
+    <string name="cal_step1">1. Appoggia il telefono a schermo in su su un piano stabile: non serve che sia perfettamente in piano. Allinealo a un bordo (per esempio del tavolo) e tocca «Misura 1». Non toccarlo durante la misura.</string>
+    <string name="cal_step2">2. Gira il telefono di 180° sullo stesso punto, riallineato allo stesso bordo, e tocca «Misura 2».</string>
+    <string name="cal_measure1">Misura 1</string>
+    <string name="cal_measure2">Misura 2</string>
+    <string name="cal_measuring">Misura in corso, non toccare il telefono…</string>
+    <string name="cal_done">Calibrazione salvata. Correzione: %1$s. Inclinazione del piano: %2$s.</string>
+    <string name="cal_error_flat">Il telefono non è appoggiato in piano a schermo in su. Riprova.</string>
+    <string name="cal_error_moved">Le due misure non tornano: il telefono si è spostato o non è stato girato sullo stesso punto. Riprova dalla misura 1.</string>
+    <string name="cal_live">Lettura attuale: %1$s</string>
+    <string name="cal_note">Basta farla una volta; da rifare dopo una botta forte o se cambi la cover. Corregge anche la livella in verticale e sul lato lungo.</string>
+    <string name="help_14_t">15. Camera frontale e luce</string>
+    <string name="help_14_b">Il tasto FRONTE / RETRO cambia camera; la scelta resta salvata. Con la frontale anteprima e foto non sono speculari: vedi quello che finirà nella foto. Il LED posteriore non si può usare con la frontale: al posto della TORCIA c’è LUCE, che accende una cornice bianca e porta la luminosità dello schermo al massimo finché non la spegni. Il flash della frontale (OFF / ON) illumina lo schermo al momento dello scatto. Qualità, HQ, video, note e livella funzionano come con la camera posteriore.</string>
+    <string name="help_15_t">16. Livella</string>
+    <string name="help_15_b">Il tasto LIVELLA mostra l’inclinazione del telefono sopra l’anteprima (non finisce nella foto). Riconosce da sola come tieni il telefono: in verticale e sul lato lungo una linea dell’orizzonte con l’angolo (+ = telefono ruotato in senso orario); appoggiato in piano una bolla con i valori X (+ = lato destro più alto) e Y (+ = lato superiore più alto). Colori: verde ≤ 0,5° = dritta; arancio 0,5°–2° = ci sei quasi, correggi lentamente; rosso oltre 2° = storta. Con la livella accesa l’angolo viene salvato anche con le note (NOTA): per esempio appoggi il telefono su una trave, premi NOTA e scrivi «trave B3»; l’angolo compare accanto a N01 come per le foto. Con la livella accesa l’angolo misurato allo scatto viene salvato con la foto: in Revisione compare sotto la didascalia (toglibile con ×), nel report tra parentesi quadre accanto al numero, per esempio F01 [+1,8°], F03 [X +0,3° · Y −0,1°], o per un gruppo F04–F06 [+0,2° · −1,1° · +0,5°] nell’ordine delle foto. La livella si spegne quando la spegni, chiudi il sopralluogo o chiudi l’app. Nelle Impostazioni puoi disattivare la vibrazione all’ingresso in bolla.</string>
+    <string name="help_16_t">17. Calibrazione della livella</string>
+    <string name="help_16_b">Ogni sensore ha un piccolo errore di fabbrica. Impostazioni › Livella › Calibra: appoggia il telefono a schermo in su su un piano stabile, anche non perfetto, tocca «Misura 1», giralo di 180° sullo stesso punto e tocca «Misura 2». L’app fa la media delle due letture, ricava l’errore del sensore e lo sottrae da tutte le misure, anche in verticale e sul lato lungo. Basta farla una volta; rifalla dopo una botta forte o se cambi la cover. «Azzera calibrazione» torna ai valori di fabbrica.</string>
+    <string name="help_17_t">18. Autoscatto e griglia</string>
+    <string name="help_17_b">Tieni premuto SCATTA: il telefono vibra e parte un conto alla rovescia di 5 secondi. Un nuovo tocco su SCATTA (o un tasto del volume) interrompe il conto e scatta subito. ⚠️ Attenzione: se durante il conto l’app viene interrotta (chiamata in arrivo, uscita dalla schermata di scatto, blocco del telefono) l’autoscatto si annulla e la foto non viene scattata. Per le foto importanti attiva «Non disturbare» o la modalità aereo. Nelle Impostazioni puoi accendere una griglia (regola dei terzi) sull’anteprima: aiuta ad allineare e non finisce nella foto.</string>
+    <string name="help_photo_t">13. Foto particolari con la Fotocamera del telefono</string>
+    <string name="help_photo_b">Per scatti particolari puoi usare tranquillamente la Fotocamera del telefono e poi portare le foto nel sopralluogo con «Importa da Galleria» oppure con Condividi › FBAu. Pro: hai tutte le funzioni della fotocamera di sistema (teleobiettivo e zoom ottico, grandangolo, macro, modalità notte, HDR, risoluzione massima); il file arriva in FBAu identico all’originale. Contro: la foto non ha l’angolo della livella; va assegnata all’ambiente giusto al momento dell’importazione; nel report è marcata «imp»; non si applica il preset di qualità, quindi i file possono essere più pesanti (zip e report più grandi); non è garantita la presenza delle coordinate GPS (dipende, tra l’altro, da telefono, versione di Android e impostazioni).</string>
+    <plurals name="photos_count">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="videos_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d video</item>
+    </plurals>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d nota</item>
+        <item quantity="other">%1$d note</item>
+    </plurals>
+    <plurals name="share_add_title">
+        <item quantity="one">Aggiungi %1$d elemento a…</item>
+        <item quantity="other">Aggiungi %1$d elementi a…</item>
+    </plurals>
+    <string name="zip_usb">Crea ZIP per USB</string>
+    <string name="zip_usb_done">ZIP salvato in %1$s (%2$s MB). Collega il telefono al PC con il cavo e copialo da lì.</string>
 </resources>

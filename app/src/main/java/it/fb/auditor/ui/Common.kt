@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import it.fb.auditor.R
+import it.fb.auditor.report.ImagePrep
 import it.fb.auditor.data.Survey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,14 +37,14 @@ import kotlin.math.roundToInt
 
 /** Small photo preview, decoded off the main thread and rotated per EXIF. */
 @Composable
-fun Thumbnail(file: File, modifier: Modifier) {
+fun Thumbnail(file: File, modifier: Modifier, isVideo: Boolean = file.name.endsWith(".mp4")) {
     val bmp by produceState<ImageBitmap?>(initialValue = null, file, file.lastModified()) {
-        value = withContext(Dispatchers.IO) { decodeThumb(file, 256) }
+        value = withContext(Dispatchers.IO) { decodeThumb(file, 256, isVideo) }
     }
     val b = bmp
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         if (b != null) Image(bitmap = b, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-        if (file.name.endsWith(".mp4")) Text("▶", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        if (isVideo) Text("▶", color = Color.White, style = MaterialTheme.typography.headlineMedium)
     }
 }
 
@@ -60,21 +61,18 @@ private fun videoFrame(file: File, maxSide: Int): ImageBitmap? = try {
     null
 }
 
-private fun decodeThumb(file: File, maxSide: Int): ImageBitmap? = if (file.name.endsWith(".mp4")) videoFrame(file, maxSide) else try {
+private fun decodeThumb(file: File, maxSide: Int, isVideo: Boolean): ImageBitmap? = if (isVideo) videoFrame(file, maxSide) else try {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, bounds)
     var sample = 1
     while (bounds.outWidth / (sample * 2) >= maxSide && bounds.outHeight / (sample * 2) >= maxSide) sample *= 2
     val bmp = BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
-    val deg = when (ExifInterface(file.absolutePath).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-        else -> 0f
-    }
+    val deg = ImagePrep.exifDegrees(file)
     val out: Bitmap = if (deg == 0f) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(deg) }, true)
     out.asImageBitmap()
 } catch (e: Exception) {
+    null
+} catch (e: OutOfMemoryError) {
     null
 }
 

@@ -10,6 +10,8 @@ package it.fb.auditor
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import java.util.Locale
@@ -34,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,6 +53,11 @@ import it.fb.auditor.ui.HelpScreen
 import it.fb.auditor.ui.WelcomeDialog
 import it.fb.auditor.ui.ReviewScreen
 import it.fb.auditor.ui.SurveyListScreen
+import it.fb.auditor.ui.ShareDialog
+import it.fb.auditor.data.Importer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import it.fb.auditor.ui.theme.FBAuditorTheme
 import java.io.File
 
@@ -62,8 +70,8 @@ class MainActivity : ComponentActivity() {
     /** Set by the capture screen: volume keys and Bluetooth selfie remotes take a photo. */
     var onShutter: (() -> Unit)? = null
 
-    /** Set by the capture screen: volume-down starts/stops a video. */
-    var onVideoKey: (() -> Unit)? = null
+    /** Photos/videos shared to FBAu by another app (WhatsApp, Gallery, Files), waiting for the user to choose where. */
+    var pendingShare by mutableStateOf<List<Uri>?>(null)
 
     /** Incremented when permissions change, so the camera and GPS are started again. */
     var permTick by mutableIntStateOf(0)
@@ -102,7 +110,27 @@ class MainActivity : ComponentActivity() {
 
         // restored = the system recreated the app (e.g. after a phone call): reopen without asking
         val restored = savedInstanceState != null
+        if (!restored) handleShare(intent)
         setContent { FBAuApp(this, restored) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    /** "Share → FBAu": collects the shared photos and videos. */
+    @Suppress("DEPRECATION")
+    private fun handleShare(intent: Intent?) {
+        if (intent == null) return
+        val uris = ArrayList<Uri>()
+        when (intent.action) {
+            Intent.ACTION_SEND -> (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { uris += it }
+            Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
+            else -> return
+        }
+        if (uris.isEmpty()) intent.clipData?.let { c -> for (i in 0 until c.itemCount) c.getItemAt(i).uri?.let { uris += it } }
+        if (uris.isNotEmpty()) pendingShare = uris
     }
 
     fun requestAppPermissions() {
@@ -118,10 +146,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val shutter = onShutter
         if (shutter != null && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
-            if (event.repeatCount == 0) {
-                val video = onVideoKey
-                if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && video != null) video() else shutter()
-            }
+            if (event.repeatCount == 0) shutter()   // both volume keys take a photo; video only from the screen
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -155,6 +180,8 @@ private fun FBAuApp(act: MainActivity, restored: Boolean) {
     var recover by remember { mutableStateOf<Pair<File, Survey>?>(null) }
     var annotateId by remember { mutableStateOf<String?>(null) }
     var showWelcome by remember { mutableStateOf(!act.settings.firstRunDone) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     val dark = when (themeMode) {
         ThemeMode.AUTO -> isSystemInDarkTheme()
@@ -172,7 +199,7 @@ private fun FBAuApp(act: MainActivity, restored: Boolean) {
     // Recovery after the app was closed during a survey
     LaunchedEffect(Unit) {
         val dir = act.repo.activeDir
-        if (act.repo.sessionOpen && dir != null) {
+        if (act.repo.sessionOpen && dir != null && act.pendingShare == null) {
             val s = act.repo.load(dir)
             if (s != null) {
                 if (restored) {
@@ -233,7 +260,9 @@ private fun FBAuApp(act: MainActivity, restored: Boolean) {
                         getSurvey = getSurvey,
                         onUpdate = { s, now -> update(s, now) },
                         onAnnotate = { id -> act.repo.flush(); annotateId = id; screen = Screen.ANNOTATE },
-                        onBack = { act.repo.flush(); screen = Screen.CAPTURE }
+                        onBack = { act.repo.flush(); notice = null; screen = Screen.CAPTURE },
+                        notice = notice,
+                        onNoticeDone = { notice = null }
                     )
                 }
                 screen == Screen.ANNOTATE && cur != null && cur.second.items.any { it.id == annotateId } -> {
@@ -265,6 +294,39 @@ private fun FBAuApp(act: MainActivity, restored: Boolean) {
                     },
                     onOpen = { dir, s -> open(dir, s) },
                     onHelp = { screen = Screen.HELP }
+                )
+            }
+
+            // Share → FBAu: choose inspection and room, then the files are copied and Review opens
+            act.pendingShare?.let { uris ->
+                ShareDialog(
+                    act = act,
+                    count = uris.size,
+                    current = current,
+                    onAdd = { target, roomId, newRoom ->
+                        act.pendingShare = null
+                        scope.launch {
+                            act.repo.flush()
+                            val (dir, base) = target
+                            val start = if (current?.first == dir) current!!.second else base
+                            val withRoom = if (!newRoom.isNullOrBlank()) SurveyOps.addRoom(start, newRoom) else start
+                            val room = if (!newRoom.isNullOrBlank()) withRoom.currentRoom else roomId
+                            val imported = withContext(Dispatchers.IO) { Importer.copy(act, act.repo.mediaDir(dir), withRoom, uris) }
+                            val s2 = SurveyOps.addImported(withRoom, imported, room)
+                            act.repo.saveNow(dir, s2)
+                            act.repo.activeDir = dir
+                            act.repo.sessionOpen = true
+                            current = dir to s2
+                            notice = if (imported.isEmpty()) act.getString(R.string.import_none)
+                            else act.getString(
+                                R.string.import_done_in, imported.size, s2.title,
+                                SurveyOps.roomName(s2, room) ?: act.getString(R.string.room_none)
+                            )
+                            screen = Screen.ITEMS
+                        }
+                    },
+                    onCreate = { title -> act.repo.create(title, null, null, act.settings.auditorName) },
+                    onDismiss = { act.pendingShare = null }
                 )
             }
 

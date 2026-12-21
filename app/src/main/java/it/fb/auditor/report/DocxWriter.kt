@@ -46,6 +46,14 @@ class DocxWriter(file: File, private val langTag: String) {
         body.append(p(text, style, keepNext))
     }
 
+    /** Label paragraph (e.g. "F03 · 10:42") followed by a coloured badge ("Da verificare"). */
+    fun labelParagraph(text: String, badge: Badge?, style: String = "Heading2", keepNext: Boolean = true) {
+        closeGrid()
+        body.append(labelP(text, badge, style, keepNext))
+    }
+
+    class Badge(val text: String, val fillHex: String, val colorHex: String)
+
     /** A paragraph holding one or more images (cm sizes); a line break after every `perRow` images. */
     fun imagesParagraph(images: List<Pair<String, Pair<Double, Double>>>, perRow: Int, keepNext: Boolean = true) {
         body.append(imagesP(images, perRow, keepNext))
@@ -73,7 +81,7 @@ class DocxWriter(file: File, private val langTag: String) {
         }
         if (cellsInRow == 0) body.append("<w:tr><w:trPr><w:cantSplit/></w:trPr>")
         body.append("<w:tc><w:tcPr><w:tcW w:w=\"${CONTENT_W / 2}\" w:type=\"dxa\"/></w:tcPr>")
-        body.append(p(content.label, "Heading2", true))
+        body.append(labelP(content.label, content.badge, "Heading2", true))
         body.append(imagesP(content.images, content.perRow, true))
         body.append(p(content.caption, "Caption", false))
         body.append("</w:tc>")
@@ -84,7 +92,10 @@ class DocxWriter(file: File, private val langTag: String) {
         }
     }
 
-    class GridCell(val label: String, val images: List<Pair<String, Pair<Double, Double>>>, val perRow: Int, val caption: String)
+    class GridCell(
+        val label: String, val images: List<Pair<String, Pair<Double, Double>>>, val perRow: Int, val caption: String,
+        val badge: Badge? = null
+    )
 
     private fun closeGrid() {
         if (!tableOpen) return
@@ -141,6 +152,14 @@ class DocxWriter(file: File, private val langTag: String) {
         val pPr = if (ppr.isEmpty()) "" else "<w:pPr>$ppr</w:pPr>"
         val runs = text.split("\n").joinToString("<w:br/>") { "<w:t xml:space=\"preserve\">${esc(it)}</w:t>" }
         return "<w:p>$pPr<w:r>$runs</w:r></w:p>"
+    }
+
+    private fun labelP(text: String, badge: Badge?, style: String, keepNext: Boolean): String {
+        if (badge == null) return p(text, style, keepNext)
+        val ppr = "<w:pPr><w:pStyle w:val=\"$style\"/>" + (if (keepNext) "<w:keepNext/>" else "") + "</w:pPr>"
+        return "<w:p>$ppr<w:r><w:t xml:space=\"preserve\">${esc(text)}  </w:t></w:r>" +
+            "<w:r><w:rPr><w:color w:val=\"${badge.colorHex}\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"${badge.fillHex}\"/></w:rPr>" +
+            "<w:t xml:space=\"preserve\"> ${esc(badge.text)} </w:t></w:r></w:p>"
     }
 
     private fun imagesP(images: List<Pair<String, Pair<Double, Double>>>, perRow: Int, keepNext: Boolean): String {

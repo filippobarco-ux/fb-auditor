@@ -66,7 +66,7 @@ class Repository(ctx: Context) {
         return fixed
     }
 
-    fun create(title: String, client: String?, site: String?, auditor: String?): Pair<File, Survey> {
+    fun create(title: String, client: String?, site: String?, auditor: String?, attendees: String? = null): Pair<File, Survey> {
         val now = System.currentTimeMillis()
         val base = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now)) + "_" + slug(title)
         var dir = File(root, base)
@@ -79,6 +79,7 @@ class Repository(ctx: Context) {
             client = client?.trim()?.ifBlank { null },
             site = site?.trim()?.ifBlank { null },
             technician = auditor?.trim()?.ifBlank { null },
+            attendees = attendees?.trim()?.ifBlank { null },
             startMs = now,
             updatedMs = now
         )

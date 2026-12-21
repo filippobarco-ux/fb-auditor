@@ -6,6 +6,8 @@ package it.fb.auditor.report
 import android.content.Context
 import it.fb.auditor.R
 import it.fb.auditor.data.Block
+import it.fb.auditor.data.Flag
+import it.fb.auditor.data.ItemType
 import it.fb.auditor.data.Survey
 import it.fb.auditor.data.SurveyOps
 import java.io.File
@@ -40,6 +42,7 @@ class ReportGenerator(
     private class RoomTitle(val name: String) : Entry()
     private class Photo(val block: Block) : Entry()
     private class Video(val block: Block) : Entry()
+    private class Note(val block: Block) : Entry()
 
     private class Placed(val entry: Entry, val x: Float, val y: Float, val w: Float, val h: Float, val continued: Boolean = false)
 
@@ -47,7 +50,15 @@ class ReportGenerator(
 
     fun blocksForReport(): List<Block> =
         SurveyOps.blocks(s)
-            .map { b -> b.copy(items = b.items.filter { it.inReport && (it.type == "foto" || (includeVideos && it.type == "video")) }) }
+            .map { b ->
+                b.copy(items = b.items.filter {
+                    it.inReport && when (it.type) {
+                        ItemType.VIDEO -> includeVideos
+                        ItemType.NOTE -> it.caption.isNotBlank()
+                        else -> true
+                    }
+                })
+            }
             .filter { it.items.isNotEmpty() }
 
     private fun entries(blocks: List<Block>): List<Entry> {
@@ -59,7 +70,11 @@ class ReportGenerator(
             if (name != null && (first || b.roomId != lastRoom)) out += RoomTitle(name)
             lastRoom = b.roomId
             first = false
-            out += if (b.items.first().type == "video") Video(b) else Photo(b)
+            out += when {
+                b.isVideo -> Video(b)
+                b.isNote -> Note(b)
+                else -> Photo(b)
+            }
         }
         return out
     }
@@ -134,6 +149,13 @@ class ReportGenerator(
                     pages.last().add(Placed(e, M, y, contentW, h))
                     y += h + 4f
                 }
+                is Note -> {
+                    endRow()
+                    val h = noteHeight(pdf, e.block, contentW)
+                    if (y + h > bottom) newPage(true)
+                    pages.last().add(Placed(e, M, y, contentW, h))
+                    y += h + 6f
+                }
                 is Photo -> {
                     if (col == 0) {
                         val avail = bottom - y
@@ -162,6 +184,7 @@ class ReportGenerator(
                         pdf.text(pdf.wrap(t, 12.5f, true, pl.w, 1).first(), pl.x, pl.y + 2f, 12.5f, true, if (pl.continued) GREY else ORANGE)
                     }
                     is Video -> drawVideo(pdf, e.block, pl)
+                    is Note -> drawNote(pdf, e.block, pl)
                     is Photo -> drawPhoto(pdf, e.block, pl)
                 }
             }
@@ -212,14 +235,39 @@ class ReportGenerator(
         pdf.text(right, PAGE_W - M - rightW, top + 2f, 7.5f, false, GREY)
     }
 
-    private fun photoLabel(b: Block) = b.label() + " · " + time.format(Date(b.firstTimeMs))
+    private fun photoLabel(b: Block) =
+        b.label() + b.levelTag() + (if (b.imported) " imp" else "") + " · " + time.format(Date(b.firstTimeMs))
+
+    /** Text and colours of the segnalazione badge (light background, dark text: readable in black and white too). */
+    private fun badge(b: Block): Triple<String, Int, Int>? = when (b.flag) {
+        Flag.OK -> Triple(ctx.getString(R.string.flag_ok), 0xDDF2DC, 0x1B4D1E)
+        Flag.CHECK -> Triple(ctx.getString(R.string.flag_check), 0xFFF3C4, 0x6B4E00)
+        Flag.NOT_OK -> Triple(ctx.getString(R.string.flag_not_ok), 0xFCDADA, 0x8C1D18)
+        else -> null
+    }
+
+    private fun docxBadge(b: Block): DocxWriter.Badge? =
+        badge(b)?.let { (t, bg, fg) -> DocxWriter.Badge(t, String.format("%06X", bg), String.format("%06X", fg)) }
+
+    /** Bold label followed by the badge, on one line. */
+    private fun drawLabel(pdf: PdfWriter, text: String, b: Block, x: Float, y: Float, w: Float) {
+        val bd = badge(b)
+        val badgeW = if (bd == null) 0f else pdf.width(bd.first, 8.5f, true) + 10f
+        val label = pdf.wrap(text, 10.5f, true, w - badgeW - 8f, 1).first()
+        pdf.text(label, x, y, 10.5f, true, NAVY)
+        if (bd != null) {
+            val bx = x + pdf.width(label, 10.5f, true) + 8f
+            pdf.fillRect(bx, y - 1.5f, badgeW, 13f, bd.second)
+            pdf.text(bd.first, bx + 5f, y + 1f, 8.5f, true, bd.third)
+        }
+    }
 
     private fun drawPhoto(pdf: PdfWriter, b: Block, pl: Placed) {
         val x = pl.x
         val y = pl.y
         val w = pl.w
         val h = pl.h
-        pdf.text(pdf.wrap(photoLabel(b), 10.5f, true, w, 1).first(), x, y, 10.5f, true, NAVY)
+        drawLabel(pdf, photoLabel(b), b, x, y, w)
         val capSize = 9.5f
         val capLine = 12f
         val maxCapLines = when (perPage) { 1 -> 14; 2 -> 6; else -> 5 }
@@ -262,8 +310,21 @@ class ReportGenerator(
     private fun videoHeight(pdf: PdfWriter, b: Block, w: Float): Float =
         13f + pdf.wrap(videoText(b), 9.5f, false, w - 14f, 4).size * 12f + 4f
 
+    private fun noteHeight(pdf: PdfWriter, b: Block, w: Float): Float =
+        14f + pdf.wrap(b.caption, 9.5f, false, w - 14f, 12).size * 12f + 2f
+
+    private fun drawNote(pdf: PdfWriter, b: Block, pl: Placed) {
+        drawLabel(pdf, ctx.getString(R.string.rep_note_label, photoLabel(b)), b, pl.x, pl.y, pl.w)
+        var y = pl.y + 14f
+        val lines = pdf.wrap(b.caption, 9.5f, false, pl.w - 14f, 12)
+        pdf.fillRect(pl.x + 3f, y - 1f, 2.5f, lines.size * 12f, NOTE_BAR)
+        for (l in lines) {
+            pdf.text(l, pl.x + 14f, y, 9.5f, false, 0x111111); y += 12f
+        }
+    }
+
     private fun drawVideo(pdf: PdfWriter, b: Block, pl: Placed) {
-        pdf.text(ctx.getString(R.string.rep_video_label, photoLabel(b)), pl.x, pl.y, 10.5f, true, NAVY)
+        drawLabel(pdf, ctx.getString(R.string.rep_video_label, photoLabel(b)), b, pl.x, pl.y, pl.w)
         var y = pl.y + 13f
         for (l in pdf.wrap(videoText(b), 9.5f, false, pl.w - 14f, 4)) {
             pdf.text(l, pl.x + 14f, y, 9.5f, false, 0x222222); y += 12f
@@ -286,8 +347,12 @@ class ReportGenerator(
                     docx.sectionHeading(e.name)
                 }
                 is Video -> {
-                    docx.paragraph(ctx.getString(R.string.rep_video_label, photoLabel(e.block)), "Heading2", keepNext = true)
+                    docx.labelParagraph(ctx.getString(R.string.rep_video_label, photoLabel(e.block)), docxBadge(e.block))
                     docx.paragraph(videoText(e.block), "Caption")
+                }
+                is Note -> {
+                    docx.labelParagraph(ctx.getString(R.string.rep_note_label, photoLabel(e.block)), docxBadge(e.block))
+                    docx.paragraph(e.block.caption, "Caption")
                 }
                 is Photo -> {
                     if (perPage == 1 && photosDone > 0 && prev !is RoomTitle) docx.pageBreak()
@@ -316,9 +381,9 @@ class ReportGenerator(
         val placed = images.map { docx.addImage(it) to DocxWriter.fitCm(it.width, it.height, boxW, boxH) }
         val label = photoLabel(b)
         if (perPage == 4) {
-            docx.gridCell(DocxWriter.GridCell(label, placed, cols, b.caption))
+            docx.gridCell(DocxWriter.GridCell(label, placed, cols, b.caption, docxBadge(b)))
         } else {
-            docx.paragraph(label, "Heading2", keepNext = true)
+            docx.labelParagraph(label, docxBadge(b))
             if (placed.isNotEmpty()) docx.imagesParagraph(placed, cols)
             if (b.caption.isNotBlank()) docx.paragraph(b.caption, "Caption")
         }
@@ -334,14 +399,18 @@ class ReportGenerator(
         s.site?.let { lines += ctx.getString(R.string.rep_site) + ": " + it }
         lines += ctx.getString(R.string.rep_date) + ": " + df.format(Date(s.startMs))
         s.technician?.let { lines += ctx.getString(R.string.rep_tech) + ": " + it }
+        s.attendees?.let { lines += ctx.getString(R.string.rep_attendees) + ": " + it }
         s.position?.let { p ->
             var t = String.format(Locale.US, "%.6f, %.6f (±%d m)", p.lat, p.lon, p.accuracyM.roundToInt())
             if (s.positionStatus == "ultima_nota") t += " – " + ctx.getString(R.string.rep_last_known, df.format(Date(p.timeMs)))
             lines += ctx.getString(R.string.rep_position) + ": " + t
         }
-        val photos = blocks.sumOf { b -> b.items.count { it.type == "foto" } }
-        val videos = blocks.sumOf { b -> b.items.count { it.type == "video" } }
-        lines += ctx.getString(R.string.rep_photos) + ": " + photos + (if (videos > 0) " · " + ctx.getString(R.string.rep_videos) + ": " + videos else "")
+        val photos = blocks.sumOf { b -> b.items.count { it.type == ItemType.PHOTO } }
+        val videos = blocks.sumOf { b -> b.items.count { it.type == ItemType.VIDEO } }
+        val notes = blocks.sumOf { b -> b.items.count { it.type == ItemType.NOTE } }
+        lines += ctx.getString(R.string.rep_photos) + ": " + photos +
+            (if (videos > 0) " · " + ctx.getString(R.string.rep_videos) + ": " + videos else "") +
+            (if (notes > 0) " · " + ctx.getString(R.string.rep_notes) + ": " + notes else "")
         return lines
     }
 
@@ -355,6 +424,7 @@ class ReportGenerator(
         private const val GREY = 0x666666
         private const val LIGHT = 0xBBBBBB
         private const val ORANGE = 0xD9770A
+        private const val NOTE_BAR = 0x4FB3E8
 
         /** Context whose strings are in the given language ("it", "en", "de"); blank = app language. */
         fun localized(ctx: Context, tag: String): Context {
@@ -369,10 +439,36 @@ class ReportGenerator(
             val out = File(outDir, "Originali_${dir.name}.zip")
             ZipOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(out))).use { zip ->
                 zip.setLevel(Deflater.BEST_SPEED)   // JPEG/MP4 are already compressed
-                val files = s.items.sortedBy { it.order }.flatMap { listOfNotNull(it.file, it.annotated) }
+                val files = s.items.sortedBy { it.order }.filter { it.file.isNotBlank() }.flatMap { listOfNotNull(it.file, it.annotated) }
                 for (rel in files) {
                     val f = File(dir, rel)
-                    if (!f.exists()) continue
+                    if (!f.isFile) continue
+                    zip.putNextEntry(ZipEntry(f.name))
+                    f.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+            return out
+        }
+
+        /** Total size of the survey's video files, in bytes. */
+        fun videoBytes(dir: File, s: Survey): Long =
+            s.items.filter { it.type == ItemType.VIDEO }.sumOf { File(dir, it.file).takeIf { f -> f.isFile }?.length() ?: 0L }
+
+        /** "Invia Sopralluogo": the Word report plus original photos (and annotated copies), videos only if asked. */
+        fun surveyZip(dir: File, s: Survey, docx: File, includeVideos: Boolean, outDir: File): File {
+            val out = File(outDir, "Sopralluogo_${dir.name}.zip")
+            ZipOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(out))).use { zip ->
+                zip.setLevel(Deflater.BEST_SPEED)
+                zip.putNextEntry(ZipEntry(docx.name))
+                docx.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+                val files = s.items.sortedBy { it.order }
+                    .filter { it.file.isNotBlank() && (includeVideos || it.type != ItemType.VIDEO) }
+                    .flatMap { listOfNotNull(it.file, it.annotated) }
+                for (rel in files) {
+                    val f = File(dir, rel)
+                    if (!f.isFile) continue
                     zip.putNextEntry(ZipEntry(f.name))
                     f.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()

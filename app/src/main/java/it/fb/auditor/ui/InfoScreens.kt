@@ -87,7 +87,14 @@ fun HelpScreen(onBack: () -> Unit) {
         R.string.help_8_t to R.string.help_8_b,
         R.string.help_9_t to R.string.help_9_b,
         R.string.help_10_t to R.string.help_10_b,
-        R.string.help_11_t to R.string.help_11_b
+        R.string.help_11_t to R.string.help_11_b,
+        R.string.help_12_t to R.string.help_12_b,
+        R.string.help_photo_t to R.string.help_photo_b,
+        R.string.help_13_t to R.string.help_13_b,
+        R.string.help_14_t to R.string.help_14_b,
+        R.string.help_15_t to R.string.help_15_b,
+        R.string.help_16_t to R.string.help_16_b,
+        R.string.help_17_t to R.string.help_17_b
     )
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

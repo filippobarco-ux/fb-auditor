@@ -16,20 +16,45 @@ data class Block(val key: String, val items: List<Item>, val group: Group?) {
     val inReport: Boolean get() = items.any { it.inReport }
     val firstTimeMs: Long get() = items.minOf { it.timeMs }
     val roomId: String? get() = items.first().room
-    val isVideo: Boolean get() = items.first().type == "video"
+    val isVideo: Boolean get() = items.first().type == ItemType.VIDEO
+    val isNote: Boolean get() = items.first().type == ItemType.NOTE
+    val imported: Boolean get() = items.any { it.imported }
+    val flag: String? get() = items.first().flag
+    val hasLevel: Boolean get() = items.any { it.level != null }
+
+    /** Spirit level values of the block, in photo order ("+1,8°" or "+0,2° · −1,1° · –"); null if none was saved. */
+    fun levelText(locale: Locale = Locale.getDefault()): String? {
+        if (!hasLevel) return null
+        return items.sortedBy { it.number }.joinToString(" · ") { it.level?.text(locale) ?: "–" }
+    }
+
+    /** "[+1,8°]" for the label in the report, "" if no level was saved. */
+    fun levelTag(locale: Locale = Locale.getDefault()): String = levelText(locale)?.let { " [$it]" } ?: ""
 
     /** "F07" or "F07–F09" (or "F03, F07, F09" when not consecutive). */
     fun label(): String {
         if (items.size == 1) return items.first().label()
         val nums = items.map { it.number }.sorted()
         val consecutive = nums.zipWithNext().all { (a, b) -> b == a + 1 }
-        val prefix = if (items.first().type == "video") "V" else "F"
+        val prefix = when (items.first().type) { ItemType.VIDEO -> "V"; ItemType.NOTE -> "N"; else -> "F" }
         return if (consecutive) String.format(Locale.US, "%s%02d–%s%02d", prefix, nums.first(), prefix, nums.last())
         else nums.joinToString(", ") { String.format(Locale.US, "%s%02d", prefix, it) }
     }
 }
 
+/** A file copied into the survey by the importer. */
+data class Imported(val type: String, val number: Int, val relPath: String)
+
 object SurveyOps {
+
+    /** Removes the saved spirit level values of a block. */
+    fun clearLevel(s: Survey, b: Block): Survey {
+        val ids = b.items.map { it.id }.toSet()
+        return s.copy(
+            items = s.items.map { if (it.id in ids) it.copy(level = null) else it },
+            updatedMs = System.currentTimeMillis()
+        )
+    }
 
     fun blocks(s: Survey): List<Block> {
         val byGroup = s.items.filter { it.group != null }.groupBy { it.group!! }
@@ -112,7 +137,7 @@ object SurveyOps {
     /** Groups the selected blocks into one group, placed where the first selected block was. */
     fun group(s: Survey, keys: Set<String>): Survey {
         val all = blocks(s)
-        val selected = all.filter { it.key in keys && it.items.all { i -> i.type == "foto" } }
+        val selected = all.filter { it.key in keys && it.items.all { i -> i.type == ItemType.PHOTO } }
         val members = selected.flatMap { it.items }
         if (members.size < 2) return s
         val caption = selected.firstOrNull { it.caption.isNotBlank() }?.caption.orEmpty()
@@ -170,6 +195,48 @@ object SurveyOps {
             )
         }
         return normalize(s2)
+    }
+
+    /** Segnalazione of a block (all its photos); null = none. */
+    fun setFlag(s: Survey, block: Block, flag: String?): Survey {
+        val ids = block.items.map { it.id }.toSet()
+        return s.copy(items = s.items.map { if (it.id in ids) it.copy(flag = flag) else it }, updatedMs = now())
+    }
+
+    /** New free note (N01, N02…) at the end of the given room. */
+    fun addNote(s: Survey, roomId: String?, text: String = ""): Pair<Survey, Item> {
+        val t = now()
+        val item = Item(
+            id = UUID.randomUUID().toString(),
+            type = ItemType.NOTE,
+            number = s.nextNote,
+            file = "",
+            room = roomId,
+            caption = text,
+            timeMs = t,
+            order = (s.items.maxOfOrNull { it.order } ?: 0) + 1
+        )
+        return normalize(s.copy(items = s.items + item, nextNote = s.nextNote + 1, updatedMs = t)) to item
+    }
+
+    /** Adds imported files (already copied into media/) at the end of the given room. */
+    fun addImported(s: Survey, files: List<Imported>, roomId: String?): Survey {
+        var order = s.items.maxOfOrNull { it.order } ?: 0
+        val t = now()
+        val added = files.map {
+            Item(
+                id = UUID.randomUUID().toString(), type = it.type, number = it.number, file = it.relPath,
+                room = roomId, timeMs = t, order = ++order, imported = true
+            )
+        }
+        return normalize(
+            s.copy(
+                items = s.items + added,
+                nextPhoto = maxOf(s.nextPhoto, (added.filter { it.type == ItemType.PHOTO }.maxOfOrNull { it.number } ?: 0) + 1),
+                nextVideo = maxOf(s.nextVideo, (added.filter { it.type == ItemType.VIDEO }.maxOfOrNull { it.number } ?: 0) + 1),
+                updatedMs = t
+            )
+        )
     }
 
     fun setAnnotated(s: Survey, itemId: String, relPath: String?): Survey =

@@ -1,11 +1,23 @@
 // FB Auditor (FBAu) - Free Basic Auditor
 // Copyright (C) 2026 Filippo Barco
 // SPDX-License-Identifier: GPL-3.0-or-later
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package it.fb.auditor.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import it.fb.auditor.data.Flag
+import it.fb.auditor.data.Importer
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +31,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,8 +75,10 @@ import it.fb.auditor.MainActivity
 import it.fb.auditor.R
 import it.fb.auditor.data.Block
 import it.fb.auditor.data.Item
+import it.fb.auditor.data.ItemType
 import it.fb.auditor.data.Survey
 import it.fb.auditor.data.SurveyOps
+import it.fb.auditor.data.UsbExport
 import it.fb.auditor.report.ImagePrep
 import it.fb.auditor.report.ReportGenerator
 import it.fb.auditor.report.Sharing
@@ -79,7 +102,9 @@ fun ReviewScreen(
     getSurvey: () -> Survey,
     onUpdate: (Survey, Boolean) -> Unit,
     onAnnotate: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    notice: String? = null,
+    onNoticeDone: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -95,24 +120,70 @@ fun ReviewScreen(
     var moveBlock by remember { mutableStateOf<Block?>(null) }
     var renameRoom by remember { mutableStateOf<RoomHeader?>(null) }
     var deleteRoom by remember { mutableStateOf<RoomHeader?>(null) }
+    var importRoom by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    val keyboard = LocalSoftwareKeyboardController.current
+    var scrollToKey by remember { mutableStateOf<String?>(null) }   // scroll to a card just added
+    var focusId by remember { mutableStateOf<String?>(null) }       // new note: cursor in its text
+    var info by remember { mutableStateOf<String?>(null) }
+    val light = MaterialTheme.colorScheme.background.red > 0.5f
+    val roomColor = if (light) Color(0xFFB85F00) else MaterialTheme.colorScheme.tertiary
 
-    // List entries: room headers followed by their photos (photos without a room first)
-    val rooms = SurveyOps.rooms(survey)
-    val entries: List<Any> = buildList {
-        val general = blocks.filter { b -> rooms.none { it.id == b.roomId } }
-        if (general.isNotEmpty() && rooms.isNotEmpty()) add(RoomHeader(null, ctx.getString(R.string.room_none)))
-        addAll(general)
-        rooms.forEach { r ->
-            add(RoomHeader(r.id, r.name))
-            addAll(blocks.filter { it.roomId == r.id })
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) {
+            val room = importRoom
+            info = ctx.getString(R.string.working)
+            scope.launch {
+                val imported = withContext(Dispatchers.IO) { Importer.copy(ctx, act.repo.mediaDir(dir), surveyNow(), uris) }
+                if (imported.isEmpty()) {
+                    info = ctx.getString(R.string.import_none); return@launch
+                }
+                val s2 = SurveyOps.addImported(surveyNow(), imported, room)
+                update(s2, true)
+                s2.items.lastOrNull { it.file == imported.last().relPath }?.let { last ->
+                    scrollToKey = SurveyOps.blocks(s2).firstOrNull { b -> b.items.any { it.id == last.id } }?.key
+                }
+                info = ctx.getString(R.string.import_done, imported.size, SurveyOps.roomName(s2, room) ?: ctx.getString(R.string.room_none))
+            }
         }
     }
+
+    // Sections: one per room (photos without a room first), each with a sticky header
+    val rooms = SurveyOps.rooms(survey)
+    val sections: List<Section> = buildList {
+        val general = blocks.filter { b -> rooms.none { it.id == b.roomId } }
+        if (rooms.isEmpty()) add(Section(null, "", general))
+        else if (general.isNotEmpty()) add(Section(null, ctx.getString(R.string.room_none), general))
+        rooms.forEach { r -> add(Section(r.id, r.name, blocks.filter { it.roomId == r.id })) }
+    }
+    val collapsed = remember { mutableStateListOf<String>() }
+    val headerPx = with(LocalDensity.current) { 120.dp.roundToPx() }
+
+    // bring the card just added into view (opening its room if it was collapsed)
+    LaunchedEffect(scrollToKey, blocks.size) {
+        val k = scrollToKey ?: return@LaunchedEffect
+        val sec = sections.firstOrNull { sc -> sc.blocks.any { it.key == k } } ?: return@LaunchedEffect
+        if (collapsed.remove(sec.key)) delay(100)
+        var idx = 0
+        for (sc in sections) {
+            if (sc === sec) {
+                idx += 1 + sc.blocks.indexOfFirst { it.key == k }
+                break
+            }
+            idx += 1 + (if (sc.key in collapsed) 0 else sc.blocks.size)
+        }
+        listState.animateScrollToItem(idx, -headerPx)
+        scrollToKey = null
+    }
+
     val selectedPhotos = blocks.filter { it.key in selected }.sumOf { it.items.size }
 
     fun shareBlock(b: Block) {
         val files = b.items.map { ImagePrep.source(dir, it) }
         val text = b.label() + (if (b.caption.isNotBlank()) " – " + b.caption else "") + "\n" + survey.title
-        Sharing.share(ctx, files, if (b.isVideo) "video/mp4" else "image/jpeg", text, survey.title, ctx.getString(R.string.share))
+        val mimes = files.map { Importer.mimeOf(it) }.distinct()
+        val mime = mimes.singleOrNull() ?: if (b.isVideo) "video/*" else "image/*"
+        Sharing.share(ctx, files, mime, text, survey.title, ctx.getString(R.string.share))
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -148,46 +219,100 @@ fun ReviewScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
+        (notice ?: info)?.let { n ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(n, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { info = null; onNoticeDone() }) { Text(stringResource(R.string.ok)) }
+            }
+        }
         if (blocks.isEmpty()) Text(stringResource(R.string.no_items), Modifier.padding(16.dp))
 
         LazyColumn(
             Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
+            state = listState,
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(entries, key = { e -> if (e is RoomHeader) "h:" + (e.id ?: "-") else (e as Block).key }) { e ->
-                if (e is RoomHeader) {
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            e.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        val rid = e.id
-                        if (rid != null) {
-                            Row(Modifier.horizontalScroll(rememberScrollState())) {
+            sections.forEach { sec ->
+            val isCollapsed = sec.key in collapsed
+            stickyHeader(key = "h:" + sec.key) {
+                // stays at the top while its room scrolls: name, + Note, + Import, room commands
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        if (sec.name.isNotEmpty()) Row(
+                            Modifier.fillMaxWidth().clickable {
+                                if (isCollapsed) collapsed.remove(sec.key) else collapsed.add(sec.key)
+                            }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                if (isCollapsed) "▸" else "▾",
+                                color = roomColor, style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(end = 8.dp)
+                            )
+                            Text(
+                                sec.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = roomColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text("(" + sec.blocks.size + ")", style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (!isCollapsed) Row(
+                            Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val (s2, note) = SurveyOps.addNote(surveyNow(), sec.id)
+                                    update(s2, true)
+                                    scrollToKey = "i:" + note.id
+                                    focusId = note.id
+                                },
+                                border = androidx.compose.foundation.BorderStroke(1.dp, NoteBlue)
+                            ) { Text("+ " + stringResource(R.string.note_word)) }
+                            OutlinedButton(onClick = {
+                                importRoom = sec.id
+                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                            }) { Text("+ " + stringResource(R.string.import_gallery)) }
+                            val rid = sec.id
+                            if (rid != null) {
+                                val h = RoomHeader(rid, sec.name)
                                 TextButton(onClick = { update(SurveyOps.moveRoom(surveyNow(), rid, -1), true) }) { Text("↑") }
                                 TextButton(onClick = { update(SurveyOps.moveRoom(surveyNow(), rid, +1), true) }) { Text("↓") }
-                                TextButton(onClick = { renameRoom = e }) { Text(stringResource(R.string.rename)) }
-                                TextButton(onClick = { deleteRoom = e }) { Text(stringResource(R.string.delete)) }
+                                TextButton(onClick = { renameRoom = h }) { Text(stringResource(R.string.rename)) }
+                                TextButton(onClick = { deleteRoom = h }) {
+                                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                                }
                             }
                         }
                     }
-                    return@items
                 }
-                val b = e as Block
-                Card(Modifier.fillMaxWidth()) {
+            }
+            if (!isCollapsed) items(sec.blocks, key = { it.key }) { b ->
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = if (b.isNote) CardDefaults.cardColors(containerColor = NoteBlue.copy(alpha = if (light) 0.16f else 0.22f))
+                    else CardDefaults.cardColors()
+                ) {
                     Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (selecting && !b.isVideo) {
+                            if (selecting && !b.isVideo && !b.isNote) {
                                 Checkbox(checked = b.key in selected, onCheckedChange = { on ->
                                     if (on) selected.add(b.key) else selected.remove(b.key)
                                 })
                             }
                             Text(
-                                b.label() + " · " + timeFmt.format(Date(b.firstTimeMs)) +
+                                b.label() + (if (b.imported) " imp" else "") +
+                                    (if (b.isNote) " · " + stringResource(R.string.note_word) else "") +
+                                    " · " + timeFmt.format(Date(b.firstTimeMs)) +
                                     (if (b.group != null) " · " + stringResource(R.string.group_label) else ""),
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.weight(1f)
@@ -197,7 +322,7 @@ fun ReviewScreen(
                             })
                             Text(stringResource(R.string.in_report), style = MaterialTheme.typography.bodySmall)
                         }
-                        Row(
+                        if (!b.isNote) Row(
                             Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -205,25 +330,53 @@ fun ReviewScreen(
                             b.items.forEach { item ->
                                 Thumbnail(
                                     ImagePrep.source(dir, item),
-                                    Modifier.size(side).clickable(enabled = item.type == "foto") { onAnnotate(item.id) }
+                                    Modifier.size(side).clickable(enabled = item.type == ItemType.PHOTO) { onAnnotate(item.id) },
+                                    isVideo = item.isVideo
                                 )
+                            }
+                        }
+                        val captionFocus = remember(b.key) { FocusRequester() }
+                        LaunchedEffect(focusId) {
+                            if (focusId != null && focusId == b.items.first().id) {
+                                delay(350)   // after the scroll
+                                try {
+                                    captionFocus.requestFocus()
+                                    keyboard?.show()
+                                } catch (ex: Exception) {
+                                }
+                                focusId = null
                             }
                         }
                         OutlinedTextField(
                             value = b.caption,
                             onValueChange = { t -> update(SurveyOps.setCaption(surveyNow(), b, t), false) },
-                            placeholder = { Text(stringResource(if (b.isVideo) R.string.video_title_hint else R.string.caption_hint)) },
+                            placeholder = {
+                                Text(stringResource(when { b.isNote -> R.string.note_hint; b.isVideo -> R.string.video_title_hint; else -> R.string.caption_hint }))
+                            },
                             minLines = 2,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().focusRequester(captionFocus)
                         )
+                        b.levelText()?.let { lt ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.level_line, lt),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { update(SurveyOps.clearLevel(surveyNow(), b), true) }) {
+                                    Text("×", fontSize = 20.sp)
+                                }
+                            }
+                        }
+                        FlagSelector(b.flag) { f -> update(SurveyOps.setFlag(surveyNow(), b, f), true) }
                         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { update(SurveyOps.move(surveyNow(), b.key, -1), true) }) { Text("↑") }
                             TextButton(onClick = { update(SurveyOps.move(surveyNow(), b.key, +1), true) }) { Text("↓") }
-                            if (b.group == null && !b.isVideo) {
+                            if (b.group == null && !b.isVideo && !b.isNote) {
                                 TextButton(onClick = { onAnnotate(b.items.first().id) }) { Text(stringResource(R.string.annotate)) }
                             }
                             TextButton(onClick = { moveBlock = b }) { Text(stringResource(R.string.room)) }
-                            TextButton(onClick = { shareBlock(b) }) { Text(stringResource(R.string.share)) }
+                            if (!b.isNote) TextButton(onClick = { shareBlock(b) }) { Text(stringResource(R.string.share)) }
                             val g = b.group
                             if (g != null) {
                                 TextButton(onClick = { update(SurveyOps.ungroup(surveyNow(), g.id), true) }) {
@@ -236,6 +389,7 @@ fun ReviewScreen(
                     }
                 }
             }
+            }
         }
     }
 
@@ -243,10 +397,10 @@ fun ReviewScreen(
         AlertDialog(
             onDismissRequest = { toDelete = null },
             title = { Text(stringResource(R.string.delete_item_title, item.label())) },
-            text = { Text(stringResource(R.string.delete_item_text)) },
+            text = { Text(stringResource(if (item.isNote) R.string.delete_note_text else R.string.delete_item_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    File(dir, item.file).delete()
+                    if (item.file.isNotBlank()) File(dir, item.file).delete()
                     item.annotated?.let { File(dir, it).delete() }
                     update(SurveyOps.removeItem(surveyNow(), item.id), true)
                     toDelete = null
@@ -310,7 +464,10 @@ fun ReviewScreen(
     if (showReport) {
         var perPage by remember { mutableIntStateOf(2) }
         var withVideos by remember { mutableStateOf(false) }
-        val hasVideos = survey.items.any { it.type == "video" && it.inReport }
+        val hasVideos = survey.items.any { it.type == ItemType.VIDEO && it.inReport }
+        val videoCount = survey.items.count { it.type == ItemType.VIDEO }
+        val videoMb = remember { ReportGenerator.videoBytes(dir, survey) / 1048576.0 }
+        var zipVideos by remember { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
         var msg by remember { mutableStateOf<String?>(null) }
 
@@ -394,6 +551,64 @@ fun ReviewScreen(
                             }
                         }
                     }) { Text(stringResource(R.string.share_zip)) }
+                    // Word + original photos (+ videos if ticked) in one ZIP, to the PC
+                    Button(enabled = !busy, modifier = wide, onClick = {
+                        busy = true
+                        msg = ctx.getString(R.string.working)
+                        scope.launch {
+                            try {
+                                val s = surveyNow()
+                                val zip = withContext(Dispatchers.IO) {
+                                    val out = act.repo.outDir(dir)
+                                    val r = ReportGenerator(ctx, dir, s, perPage, withVideos).run(out, makePdf = false, makeDocx = true)
+                                    ReportGenerator.surveyZip(dir, s, r.docx!!, zipVideos, out)
+                                }
+                                busy = false
+                                val mb = String.format(Locale.getDefault(), "%.1f", zip.length() / 1048576.0)
+                                msg = ctx.getString(R.string.zip_size_note, mb)
+                                update(SurveyOps.markShared(surveyNow()), true)
+                                Sharing.share(ctx, listOf(zip), "application/zip", s.title, s.title, ctx.getString(R.string.share))
+                            } catch (e: Exception) {
+                                busy = false
+                                msg = ctx.getString(R.string.report_error, e.message ?: e.javaClass.simpleName)
+                            }
+                        }
+                    }) { Text(stringResource(R.string.send_survey)) }
+                    // complete ZIP (Word + photos + videos) saved in the phone, to copy with the cable
+                    OutlinedButton(enabled = !busy, modifier = wide, onClick = {
+                        busy = true
+                        msg = ctx.getString(R.string.working)
+                        scope.launch {
+                            try {
+                                val s = surveyNow()
+                                val (folder, size) = withContext(Dispatchers.IO) {
+                                    val out = act.repo.outDir(dir)
+                                    val r = ReportGenerator(ctx, dir, s, perPage, withVideos).run(out, makePdf = false, makeDocx = true)
+                                    val zip = ReportGenerator.surveyZip(dir, s, r.docx!!, true, out)
+                                    val f = UsbExport.save(ctx, zip)
+                                    val len = zip.length()
+                                    zip.delete()
+                                    f to len
+                                }
+                                busy = false
+                                val mb = String.format(Locale.getDefault(), "%.1f", size / 1048576.0)
+                                msg = ctx.getString(R.string.zip_usb_done, folder, mb)
+                            } catch (e: Exception) {
+                                busy = false
+                                msg = ctx.getString(R.string.report_error, e.message ?: e.javaClass.simpleName)
+                            }
+                        }
+                    }) { Text(stringResource(R.string.zip_usb)) }
+                    if (videoCount > 0) {
+                        Text(
+                            stringResource(R.string.videos_in_survey, videoCount, String.format(Locale.getDefault(), "%.0f", videoMb)),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = zipVideos, onCheckedChange = { zipVideos = it }, enabled = !busy)
+                            Text(stringResource(R.string.zip_include_videos))
+                        }
+                    }
                     msg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             },
@@ -406,3 +621,34 @@ fun ReviewScreen(
 
 /** Room header in the review list (id null = photos without a room). */
 data class RoomHeader(val id: String?, val name: String)
+
+/** A room (id null = items without a room) with its cards, shown under a sticky header. */
+data class Section(val id: String?, val name: String, val blocks: List<Block>) {
+    val key: String get() = id ?: "-"
+}
+
+/** Segnalazione: none / Conforme (light green) / Da verificare (light yellow) / Non conforme (light red). */
+@Composable
+private fun FlagSelector(current: String?, onPick: (String?) -> Unit) {
+    val options = listOf(
+        Triple<String?, Int, Color>(null, R.string.flag_none, Color.Transparent),
+        Triple(Flag.OK, R.string.flag_ok, Color(0xFFDDF2DC)),
+        Triple(Flag.CHECK, R.string.flag_check, Color(0xFFFFF3C4)),
+        Triple(Flag.NOT_OK, R.string.flag_not_ok, Color(0xFFFCDADA))
+    )
+    val text = mapOf<String?, Color>(Flag.OK to Color(0xFF1B4D1E), Flag.CHECK to Color(0xFF6B4E00), Flag.NOT_OK to Color(0xFF8C1D18))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { (value, label, bg) ->
+            val sel = current == value
+            FilterChip(
+                selected = sel,
+                onClick = { onPick(value) },
+                label = { Text(stringResource(label), fontSize = 13.sp) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = if (value == null) MaterialTheme.colorScheme.surfaceVariant else bg,
+                    selectedLabelColor = text[value] ?: MaterialTheme.colorScheme.onSurface
+                )
+            )
+        }
+    }
+}

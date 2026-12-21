@@ -104,9 +104,11 @@ fun RoomDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { if (listening) act.dictation.stop() else dictate() }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(if (listening) R.string.stop else R.string.dictate))
-                    }
+                    DictateButton(
+                        listening = listening,
+                        onClick = { if (listening) act.dictation.stop() else dictate() },
+                        modifier = Modifier.weight(1f)
+                    )
                     Button(
                         enabled = name.isNotBlank() && !listening,
                         onClick = { onCreate(name.trim()) },

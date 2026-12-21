@@ -90,6 +90,11 @@ class PdfWriter(file: File, private val pageW: Float = 595f, private val pageH: 
         ops("${color(rgb)} RG ${f(width)} w ${f(x)} ${f(pageH - y - h)} ${f(w)} ${f(h)} re S\n")
     }
 
+    /** Filled rectangle (no border), top-left x,y. */
+    fun fillRect(x: Float, y: Float, w: Float, h: Float, rgb: Int) {
+        ops("${color(rgb)} rg ${f(x)} ${f(pageH - y - h)} ${f(w)} ${f(h)} re f\n")
+    }
+
     fun close(title: String) {
         writeObj(pagesObj, "<< /Type /Pages /Kids [${pageObjs.joinToString(" ") { "$it 0 R" }}] /Count ${pageObjs.size} >>")
         val info = reserve()
@@ -177,7 +182,8 @@ class PdfWriter(file: File, private val pageW: Float = 595f, private val pageH: 
         return String.format(Locale.US, "%.3f %.3f %.3f", r, g, b)
     }
 
-    private fun encode(s: String): ByteArray = s.toByteArray(WIN_ANSI)
+    /** The minus sign (U+2212) is not in WinAnsi: printed as a hyphen. */
+    private fun encode(s: String): ByteArray = s.replace('\u2212', '-').toByteArray(WIN_ANSI)
 
     private fun escape(bytes: ByteArray): ByteArray {
         val o = ByteArrayOutputStream(bytes.size + 8)
